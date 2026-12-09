@@ -34,6 +34,36 @@ import numpy as np
 from dolfin import *
 
 
+def project_locally(expression, function_space):
+    """
+    Element-local L2 projection into a discontinuous space.
+
+    Use for DG scalar or tensor spaces, not continuous CG spaces.
+    """
+
+    trial = TrialFunction(function_space)
+    test = TestFunction(function_space)
+
+    integration_measure = Measure(
+        "dx",
+        domain=function_space.mesh(),
+    )
+
+    bilinear_form = inner(trial, test) * integration_measure
+    linear_form = inner(expression, test) * integration_measure
+
+    local_solver = LocalSolver(
+        bilinear_form,
+        linear_form,
+    )
+    local_solver.factorize()
+
+    projected_field = Function(function_space)
+    local_solver.solve_local_rhs(projected_field)
+
+    return projected_field
+
+
 def solve_elastic_ice_shelf(
     mesh,
     length,
@@ -243,23 +273,23 @@ def solve_elastic_ice_shelf(
     )
     volume_measure = Measure("dx", domain=mesh)
 
-    print("Marked half-domain boundary areas (m^2):", flush=True)
+    #print("Marked half-domain boundary areas (m^2):", flush=True)
 
-    for name, marker in boundary_ids.items():
-        area = assemble(
-            Constant(1.0) * surface_measure(marker)
-        )
-        print(
-            "  {}: {:.6g}".format(name, area),
-            flush=True,
-        )
-
-        if name in (
-            "upstream", "calving_front", "centerline", "outer_margin"
-        ) and area <= 0.0:
-            raise RuntimeError(
-                "Missing marked boundary: " + name
-            )
+    #for name, marker in boundary_ids.items():
+    #    area = assemble(
+    #        Constant(1.0) * surface_measure(marker)
+    #    )
+    #    print(
+    #        "  {}: {:.6g}".format(name, area),
+    #        flush=True,
+    #    )
+    #
+    #    if name in (
+    #        "upstream", "calving_front", "centerline", "outer_margin"
+    #    ) and area <= 0.0:
+    #        raise RuntimeError(
+    #            "Missing marked boundary: " + name
+    #        )
 
     # ------------------------------------------------------------
     # Essential boundary conditions
@@ -477,28 +507,35 @@ def solve_elastic_ice_shelf(
     tensor_output_space = TensorFunctionSpace(mesh, "DG", 1)
 
     print("Computing stress output fields...", flush=True)
+    print("")
 
-    pressure_output = project(
-        pressure_solution, scalar_output_space
-    )
-    pressure_output.rename("pressure", "Elastic pressure")
+    #pressure_output = project(
+    #    pressure_solution, scalar_output_space
+    #)
+    #pressure_output.rename("pressure", "Elastic pressure")
 
-    total_stress = project(
-        total_stress_expression, tensor_output_space
-    )
-    total_stress.rename("total_stress", "Total stress")
+    #total_stress = project(
+    #    total_stress_expression, tensor_output_space
+    #)
+    #total_stress.rename("total_stress", "Total stress")
 
-    effective_stress = project(
-        effective_stress_expression, tensor_output_space
-    )
-    effective_stress.rename(
-        "effective_stress", "Effective stress"
-    )
+    #effective_stress = project(
+    #    effective_stress_expression, tensor_output_space
+    #)
+    #effective_stress.rename(
+    #    "effective_stress", "Effective stress"
+    #)
+
+    #total_stress = project_locally(
+    #    total_stress_expression, tensor_output_space)
+
+    effective_stress = project_locally(
+        effective_stress_expression, tensor_output_space)
 
     results = {
-        "pressure": pressure_output,
+        #"pressure": pressure_output,
         "displacement": displacement_solution,
-        "total_stress": total_stress,
+        #"total_stress": total_stress,
         "effective_stress": effective_stress,
         "boundaries": boundaries,
         "boundary_ids": boundary_ids,
@@ -545,54 +582,54 @@ def solve_elastic_ice_shelf(
     # Half-domain energy integrals
     # ------------------------------------------------------------
 
-    solved_vertical_displacement = dot(
-        displacement_solution, vertical_direction
-    )
+    #solved_vertical_displacement = dot(
+    #    displacement_solution, vertical_direction
+    #)
 
-    elastic_energy = assemble(
-        shear_modulus
-        * inner(elastic_strain, elastic_strain)
-        * volume_measure
-    )
+    #elastic_energy = assemble(
+    #    shear_modulus
+    #    * inner(elastic_strain, elastic_strain)
+    #    * volume_measure
+    #)
 
-    restoring_energy = assemble(
-        0.5
-        * lower_restoring_coefficient
-        * solved_vertical_displacement**2
-        * surface_measure(boundary_ids["submerged_surface"])
+    #restoring_energy = assemble(
+    #    0.5
+    #    * lower_restoring_coefficient
+    #    * solved_vertical_displacement**2
+    #    * surface_measure(boundary_ids["submerged_surface"])
+    #
+    #    + 0.5
+    #    * upper_restoring_coefficient
+    #    * solved_vertical_displacement**2
+    #    * surface_measure(boundary_ids["upper_surface"])
+    #)
 
-        + 0.5
-        * upper_restoring_coefficient
-        * solved_vertical_displacement**2
-        * surface_measure(boundary_ids["upper_surface"])
-    )
+    #body_force_work = assemble(
+    #    inner(body_force, displacement_solution)
+    #    * volume_measure
+    #)
 
-    body_force_work = assemble(
-        inner(body_force, displacement_solution)
-        * volume_measure
-    )
+    #pressure_potential = 0.0
 
-    pressure_potential = 0.0
+    #for marker in ocean_pressure_boundary_ids:
+    #    pressure_potential += assemble(
+    #        inner(
+    #            water_pressure * normal,
+    #            displacement_solution,
+    #        ) * surface_measure(marker)
+    #    )
 
-    for marker in ocean_pressure_boundary_ids:
-        pressure_potential += assemble(
-            inner(
-                water_pressure * normal,
-                displacement_solution,
-            ) * surface_measure(marker)
-        )
-
-    results.update({
-        "elastic_energy": elastic_energy,
-        "restoring_energy": restoring_energy,
-        "body_force_work": body_force_work,
-        "pressure_potential": pressure_potential,
-        "potential_energy": (
-            elastic_energy
-            + restoring_energy
-            - body_force_work
-            + pressure_potential
-        ),
-    })
+    #results.update({
+    #    "elastic_energy": elastic_energy,
+    #    "restoring_energy": restoring_energy,
+    #    "body_force_work": body_force_work,
+    #    "pressure_potential": pressure_potential,
+    #    "potential_energy": (
+    #        elastic_energy
+    #        + restoring_energy
+    #        - body_force_work
+    #        + pressure_potential
+    #    ),
+    #})
 
     return results

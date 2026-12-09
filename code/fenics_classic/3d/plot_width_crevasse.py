@@ -54,7 +54,7 @@ crevasse_spacing = (
 first_crevasse_offset = crevasse_spacing / 2.0
 
 # FULL shelf widths, normalized by thickness.
-shelf_widths_in_thicknesses = np.array([2.0, 4.0, 8.0, 16.0, 32])
+shelf_widths_in_thicknesses = np.array([2, 4, 8 ])
 
 depth_fractions = np.array([0.0, 0.1, 0.2, 0.3,0.4,0.5,0.6, 0.7,0.8])
 
