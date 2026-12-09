@@ -507,7 +507,6 @@ def solve_elastic_ice_shelf(
     tensor_output_space = TensorFunctionSpace(mesh, "DG", 1)
 
     print("Computing stress output fields...", flush=True)
-    print("")
 
     #pressure_output = project(
     #    pressure_solution, scalar_output_space

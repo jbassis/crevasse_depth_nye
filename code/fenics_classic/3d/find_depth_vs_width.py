@@ -75,15 +75,13 @@ crevasse_spacing_in_thicknesses = 0.25
 crevasse_opening = 1.0
 
 # Fraction of FULL shelf width occupied by centered crevasses.
-crevasse_width_fraction = 0.1
+crevasse_width_fraction = 0.4
 
 depth_fractions = np.array([
     0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8
 ])
 
-shelf_widths_in_thicknesses = np.array([
-    8.0, 16.0, 32.0
-])
+shelf_widths_in_thicknesses = np.array([4.0,8.0, 16.0, 32.0])
 
 length = domain_length_in_thicknesses * ice_thickness
 
@@ -122,7 +120,7 @@ seawater_density = 1020.0
 gravity = 9.81
 
 youngs_modulus = 1.0e9
-poissons_ratio = 0.5
+poissons_ratio = 0.33
 
 shear_modulus = youngs_modulus / (
     2.0 * (1.0 + poissons_ratio)
@@ -662,7 +660,7 @@ for width_index, width_ratio in enumerate(
             buck_depths[width_index],
             statuses[width_index],
         ])
-
+    print('_________________________________________')
     print(
         "Estimated steady depth/H:",
         steady_depth_fractions[width_index],
@@ -670,6 +668,7 @@ for width_index, width_ratio in enumerate(
         reference_S,
     )
     print("Status:", statuses[width_index])
+    print('_________________________________________')
 
 
 # ------------------------------------------------------------
